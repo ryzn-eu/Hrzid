@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" class="dark">
 <head>
+    <script src="./aura-register.js?v=91"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Horizon ID - Hub Centrale Ecosistema</title>
@@ -1154,6 +1155,7 @@
                                         // LEGGE SOLO IL NUOVO PERCORSO v2 (I VECCHI TOKEN VENGONO IGNORATI E ABBANDONATI)
                                         if(this.userData.auraPlusLicense_v2) {
                                             this.auraPlusSubscription = this.userData.auraPlusLicense_v2;
+                                            window.auraRegisterGrant?.(usr,this.auraPlusSubscription);
                                         } else {
                                             this.auraPlusSubscription = null; // Forza a zero se non ha la v2
                                         }
@@ -1339,13 +1341,12 @@
                         };
 
                         // Salva nel NUOVO NODO ISOLATO v2 (abbandonando i vecchi token)
-                        await dbID.ref(`users/${this.user.uid}`).update({
-                            auraCredit: newCredit,
-                            auraPlusLicense_v2: licensePayload
+                        await dbID.ref().update({
+                            [`users/${this.user.uid}/auraCredit`]: newCredit,
+                            [`users/${this.user.uid}/auraPlusLicense_v2`]: licensePayload,
+                            [`licenses_v2/${rawKey}`]: licensePayload
                         });
-
-                        // Registra nel nuovo archivio globale v2
-                        await dbID.ref(`licenses_v2/${rawKey}`).set(licensePayload);
+                        window.auraRegisterGrant?.(this.user,licensePayload);
 
                         // Registra transazione contabile
                         const txId = Date.now().toString();
