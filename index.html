@@ -281,7 +281,7 @@
                 <div>
                     <div class="flex items-center gap-2 mb-1">
                         <h2 class="text-xl font-extrabold text-white tracking-tight leading-none" x-text="userData.nome || userData.ragioneSociale || 'Utente Horizon'"></h2>
-                        <template x-if="auraPlusSubscription && auraPlusSubscription.status === 'ATTIVO'">
+                        <template x-if="auraActive">
                             <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest bg-gradient-to-r from-amber-400 to-yellow-500 text-black shadow-lg">Aura+</span>
                         </template>
                     </div>
@@ -454,17 +454,17 @@
                         </div>
                         <h3 class="text-xl font-extrabold text-white">Sblocca Tutti i Servizi Premium & Orion.AI Advance</h3>
                         <p class="text-xs text-gray-400 max-w-xl leading-relaxed">
-                            Con l'abbonamento Aura+, generi istantaneamente una chiave di licenza univoca basata sul motore v2 che attiva le funzionalità avanzate su Orion.AI.
+                            Aura+ è gratuito fino al 9 gennaio 2027 incluso. Dal 10 gennaio puoi acquistare la licenza a 3,99 € al mese con AuraCredit. La licenza include le funzionalità avanzate di Orion.AI.
                         </p>
                     </div>
 
                     <div class="w-full md:w-auto shrink-0 space-y-3">
-                        <template x-if="!auraPlusSubscription || auraPlusSubscription.status !== 'ATTIVO'">
+                        <template x-if="!auraActive && auraOnSale">
                             <button @click="subscribeAuraPlus()" class="w-full md:w-auto bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-yellow-400 hover:to-amber-500 text-black font-black px-6 py-4 rounded-2xl text-xs uppercase tracking-wider glow-aura flex items-center justify-center gap-2">
                                 <i class="ph-bold ph-sparkle text-lg"></i> Attiva Aura+ (€ 3.99/mese)
                             </button>
                         </template>
-                        <template x-if="auraPlusSubscription && auraPlusSubscription.status === 'ATTIVO'">
+                        <template x-if="auraActive">
                             <div class="bg-black/60 border border-amber-500/40 p-4 rounded-2xl space-y-2">
                                 <span class="text-[9px] uppercase font-bold text-amber-400 tracking-widest block">Licenza Univoca Generata (v2)</span>
                                 <div class="flex items-center gap-3">
@@ -594,7 +594,7 @@
                         </div>
                         <div class="text-right">
                             <span class="block text-[8px] uppercase font-bold text-gray-500 tracking-wider mb-0.5">Licenza Aura+ (v2)</span>
-                            <span class="text-xs font-bold" :class="auraPlusSubscription && auraPlusSubscription.status === 'ATTIVO' ? 'text-amber-400' : 'text-gray-500'" x-text="auraPlusSubscription && auraPlusSubscription.status === 'ATTIVO' ? 'ATTIVA' : 'ASSENTE'"></span>
+                            <span class="text-xs font-bold" :class="auraActive ? 'text-amber-400' : 'text-gray-500'" x-text="auraActive ? 'ATTIVA' : 'ASSENTE'"></span>
                         </div>
                     </div>
                 </div>
@@ -827,7 +827,7 @@
                                     </template>
                                 </div>
                                 
-                                <button @click="openOrderModal(serv)" :disabled="userData.statoVerifica !== 'approvato' || getServiceOrder(serv.title)" 
+                                <button @click="openOrderModal(serv)" :disabled="(serv.id === 'aura-plus-sub' && (!auraOnSale || auraActive)) || userData.statoVerifica !== 'approvato' || getServiceOrder(serv.title)"
                                         class="w-full sm:w-auto px-5 py-3 rounded-xl font-bold text-xs transition-all disabled:opacity-30 disabled:cursor-not-allowed text-center shrink-0"
                                         :class="getServiceOrder(serv.title) ? 'bg-white/10 text-gray-400' : 'bg-[#0A84FF] hover:bg-[#007AFF] text-white shadow-lg shadow-[#0A84FF]/25 glow-button'">
                                     <span x-text="getServiceOrder(serv.title) ? 'Pratica Aperta' : 'Richiedi Attivazione'"></span>
@@ -1060,6 +1060,12 @@
                 user: null,
                 userData: { statoVerifica: 'mancante', nome: '', piva_cf: '', auraCredit: 0 },
                 auraPlusSubscription: null,
+                auraNow: Date.now(),
+                get auraOnSale() { return this.auraNow >= Date.parse('2027-01-10T00:00:00+01:00'); },
+                get auraActive() {
+                    const license = this.auraPlusSubscription;
+                    return license?.status === 'ATTIVO' && Date.parse(license.expiresAt) > this.auraNow;
+                },
                 authMode: 'login',
                 appTab: 'dashboard',
                 toasts: [],
@@ -1095,7 +1101,7 @@
                 // CATALOGO COMPLETO UNIFICATO DEGLI SITI DELL'ECOSISTEMA
                 availableServices: [
                     // AURA+ PREMIUM (ATTIVAZIONE ISTANTANEA v2 - ESCLUSA DA ERP)
-                    { id: 'aura-plus-sub', title: 'Abbonamento Aura+ Premium', category: 'aura_plus', type: 'Licenza Ecosistema', priceText: '€ 3.99 / mese', setupText: 'Attivazione Istantanea v2', reqFields: [], bgColor: 'bg-amber-500/10 text-amber-400', icon: 'ph-crown', badge: 'Aura+ Unique Key', badgeColor: 'bg-amber-500 text-black', description: 'Attiva istantaneamente la licenza univoca Aura+ v2 basata su algoritmo offline per sbloccare i modelli avanzati di Orion.AI Advance.' },
+                    { id: 'aura-plus-sub', title: 'Abbonamento Aura+ Premium', category: 'aura_plus', type: 'Licenza Ecosistema', priceText: '€ 3.99 / mese', setupText: 'Licenze dal 10 gennaio 2027', reqFields: [], bgColor: 'bg-amber-500/10 text-amber-400', icon: 'ph-crown', badge: 'Aura+ Unique Key', badgeColor: 'bg-amber-500 text-black', description: 'Attiva istantaneamente la licenza univoca Aura+ v2 basata su algoritmo offline per sbloccare i modelli avanzati di Orion.AI Advance.' },
                     
                     // iORE ENERGY & UTILITIES
                     { id: 'iore-luce-gas', title: 'iORE Green Luce & Gas', category: 'iore_energy', type: 'Utilities Energia', priceText: 'Tariffa Flat Personalizzata', setupText: 'Zero Costi di Attivazione', reqFields: ['pod', 'indirizzo'], bgColor: 'bg-emerald-500/10 text-emerald-400', icon: 'ph-lightning', badge: 'Green 100%', badgeColor: 'bg-emerald-600', description: 'Fornitura elettrica e gas naturale direttamente dalle centrali idroelettriche e giacimenti del Mar Nero.' },
@@ -1141,6 +1147,7 @@
                 },
 
                 init() {
+                    setInterval(() => { this.auraNow = Date.now(); }, 30000);
                     this.showLoader("Inizializzazione Horizon ID Core (v2)...");
                     
                     authID.onAuthStateChanged(async (usr) => {
@@ -1306,6 +1313,9 @@
 
                 // ATTIVAZIONE ISTANTANEA AURA+ v2 (CON SCRIPT PYTHON INTEGRATO, SENZA PASSARE PER L'ERP)
                 async subscribeAuraPlus() {
+                    this.auraNow = Date.now();
+                    if (!this.auraOnSale) return this.showToast('Aura+ è gratuito fino al 9 gennaio 2027 incluso. Licenze in vendita dal 10 gennaio.');
+                    if (this.auraActive) return this.showToast('Hai già una licenza Aura+ attiva.');
                     const cost = 3.99;
                     const currentCredit = parseFloat(this.userData.auraCredit || 0);
 
